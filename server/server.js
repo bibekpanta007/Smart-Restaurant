@@ -8,6 +8,7 @@ const { notFound, errorHandler } = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const menuRoutes = require('./routes/menuRoutes');
+const orderRoutes = require('./routes/orderRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -15,6 +16,12 @@ const PORT = process.env.PORT || 5000;
 // only allow requests from our React app
 app.use(cors({ origin: process.env.CLIENT_URL }));
 app.use(express.json());
+
+// requests without a JSON body get an empty object instead of undefined
+app.use((req, res, next) => {
+  if (!req.body) req.body = {};
+  next();
+});
 
 app.get('/api/health', async (req, res) => {
   await pool.query('SELECT 1');
@@ -24,6 +31,7 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/menu', menuRoutes);
+app.use('/api/orders', orderRoutes);
 
 // must come after all routes
 app.use(notFound);
