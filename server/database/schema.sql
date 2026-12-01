@@ -28,3 +28,33 @@ CREATE TABLE IF NOT EXISTS menu_items (
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
+-- orders
+CREATE TABLE IF NOT EXISTS orders (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  order_type ENUM('pickup', 'delivery') NOT NULL,
+  delivery_address VARCHAR(255),
+  phone VARCHAR(20) NOT NULL,
+  payment_method ENUM('card', 'cash') NOT NULL DEFAULT 'card',
+  notes VARCHAR(500),
+  status ENUM('Received', 'Preparing', 'Ready', 'Delivered', 'Cancelled') NOT NULL DEFAULT 'Received',
+  subtotal DECIMAL(8, 2) NOT NULL DEFAULT 0,
+  delivery_fee DECIMAL(6, 2) NOT NULL DEFAULT 0,
+  total DECIMAL(8, 2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- dishes inside each order
+CREATE TABLE IF NOT EXISTS order_items (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  order_id INT NOT NULL,
+  menu_item_id INT,
+  item_name VARCHAR(100) NOT NULL,
+  unit_price DECIMAL(6, 2) NOT NULL,
+  quantity INT NOT NULL,
+  FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+  FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE SET NULL,
+  UNIQUE (order_id, menu_item_id)
+);
