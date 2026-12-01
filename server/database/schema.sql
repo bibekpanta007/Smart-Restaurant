@@ -58,3 +58,22 @@ CREATE TABLE IF NOT EXISTS order_items (
   FOREIGN KEY (menu_item_id) REFERENCES menu_items(id) ON DELETE SET NULL,
   UNIQUE (order_id, menu_item_id)
 );
+
+-- reservations and special events
+CREATE TABLE IF NOT EXISTS reservations (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  name VARCHAR(100) NOT NULL,
+  email VARCHAR(255) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  reservation_date DATE NOT NULL,
+  reservation_time TIME NOT NULL,
+  guests INT NOT NULL,
+  type ENUM('Regular', 'Birthday', 'Corporate', 'Other') NOT NULL DEFAULT 'Regular',
+  requirements VARCHAR(500),
+  status ENUM('Pending', 'Approved', 'Cancelled') NOT NULL DEFAULT 'Pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_slot (reservation_date, reservation_time)
+);
