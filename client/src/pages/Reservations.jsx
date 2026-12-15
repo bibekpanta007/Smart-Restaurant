@@ -1,10 +1,7 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useReservations } from '../context/ReservationContext';
-import { useAuth } from '../context/AuthContext';
-
-// how many bookings one time slot can take (simulates a limited number of tables)
-const MAX_PER_SLOT = 3;
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useReservations } from "../context/ReservationContext";
+import { useAuth } from "../context/AuthContext";
 
 // time slots from 11:00 to 21:00 every 30 minutes
 const timeSlots = [];
@@ -16,97 +13,111 @@ for (let hour = 11; hour <= 21; hour++) {
 // today's date as YYYY-MM-DD in local time
 function getToday() {
   const d = new Date();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
 const emptyForm = {
-  name: '',
-  email: '',
-  phone: '',
-  date: '',
-  time: '',
+  phone: "",
+  date: "",
+  time: "",
   guests: 2,
-  type: 'Regular',
-  requirements: '',
+  type: "Regular",
+  requirements: "",
 };
 
 function Reservations() {
   const { reservations, addReservation, cancelReservation } = useReservations();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
 
-  // fill in name and email automatically if logged in
-  const startForm = user ? { ...emptyForm, name: user.name, email: user.email } : emptyForm;
-
-  const [form, setForm] = useState(startForm);
+  const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
-
-  // only this user's reservations
-  const myReservations = user ? reservations.filter((r) => r.userId === user.id) : [];
 
   function handleChange(e) {
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
   }
 
+  // quick checks in the browser; the server checks everything again,
+  // including double booking and opening hours
   function validate() {
     const newErrors = {};
 
-    if (form.name.trim() === '') newErrors.name = 'Please enter your name.';
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) newErrors.email = 'Please enter a valid email.';
-    if (form.phone.replace(/\D/g, '').length !== 10) {
-      newErrors.phone = 'Please enter a valid 10-digit phone number.';
+    if (form.phone.replace(/\D/g, "").length !== 10) {
+      newErrors.phone = "Please enter a valid 10-digit phone number.";
     }
-
     if (!form.date) {
-      newErrors.date = 'Please choose a date.';
+      newErrors.date = "Please choose a date.";
     } else if (form.date < getToday()) {
-      newErrors.date = 'The date cannot be in the past.';
-    } else if (new Date(form.date + 'T00:00').getDay() === 1) {
-      newErrors.date = 'Sorry, the restaurant is closed on Mondays.';
+      newErrors.date = "The date cannot be in the past.";
     }
-
-    if (!form.time) {
-      newErrors.time = 'Please choose a time.';
-    } else if (form.date === getToday()) {
-      // for today, the time must be later than now
-      const [hour, minute] = form.time.split(':').map(Number);
-      const now = new Date();
-      if (hour < now.getHours() || (hour === now.getHours() && minute <= now.getMinutes())) {
-        newErrors.time = 'This time has already passed. Please choose a later time.';
-      }
-    }
+    if (!form.time) newErrors.time = "Please choose a time.";
 
     const guests = Number(form.guests);
-    if (guests < 1 || guests > 20) newErrors.guests = 'Guests must be between 1 and 20.';
-
-    // prevent double booking: count active bookings in the same slot (from all users)
-    const bookedInSlot = reservations.filter(
-      (r) => r.date === form.date && r.time === form.time && r.status !== 'Cancelled'
-    ).length;
-    if (form.date && form.time && bookedInSlot >= MAX_PER_SLOT) {
-      newErrors.time = 'This time slot is fully booked. Please choose another time.';
-    }
+    if (guests < 1 || guests > 20)
+      newErrors.guests = "Guests must be between 1 and 20.";
 
     return newErrors;
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const newErrors = validate();
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
-    const reservation = addReservation({
-      ...form,
-      guests: Number(form.guests),
-      userId: user ? user.id : null, // link the reservation to the logged-in user
-    });
-    setConfirmation(reservation); // show the success message
-    setForm(startForm); // reset the form
+    setSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const reservation = await addReservation({
+        date: form.date,
+        time: form.time,
+        guests: Number(form.guests),
+        phone: form.phone,
+        type: form.type,
+        requirements:
+          form.type !== "Regular" && form.requirements
+            ? form.requirements
+            : undefined,
+      });
+      setConfirmation(reservation);
+      setForm(emptyForm);
+    } catch (err) {
+      setSubmitError(err.message); // e.g. "This time slot is fully booked."
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  // bookings are saved to the user's account, so they must log in
+  if (!user) {
+    return (
+      <div className="empty-cart">
+        <h2 className="page-title">Book a Table</h2>
+        <p>Please log in to book a table or a special event.</p>
+        <Link to="/login" className="btn">
+          Log In
+        </Link>
+      </div>
+    );
+  }
+
+  if (isAdmin) {
+    return (
+      <div className="empty-cart">
+        <h2 className="page-title">Book a Table</h2>
+        <p>Admins manage reservations in the dashboard.</p>
+        <Link to="/admin" className="btn">
+          Go to Dashboard
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -119,45 +130,62 @@ function Reservations() {
           <div>
             <h3>Reservation request received!</h3>
             <p>
-              Thank you, {confirmation.name}. Your{' '}
-              {confirmation.type === 'Regular' ? 'table' : confirmation.type.toLowerCase() + ' event'} for{' '}
-              {confirmation.guests} guests on {confirmation.date} at {confirmation.time} is
-              pending approval. A confirmation will be sent to {confirmation.email}.
+              Thank you, {confirmation.name}. Your{" "}
+              {confirmation.type === "Regular"
+                ? "table"
+                : confirmation.type.toLowerCase() + " event"}{" "}
+              for {confirmation.guests} guests on {confirmation.date} at{" "}
+              {confirmation.time} is pending approval. A confirmation will be
+              sent to {confirmation.email}.
             </p>
           </div>
-          <button className="close-btn" onClick={() => setConfirmation(null)}>×</button>
+          <button className="close-btn" onClick={() => setConfirmation(null)}>
+            ×
+          </button>
         </div>
       )}
 
       <form className="reservation-form" onSubmit={handleSubmit} noValidate>
+        <p className="hint">
+          Booking as <strong>{user.name}</strong> ({user.email})
+        </p>
+
+        {submitError && <p className="form-error">{submitError}</p>}
+
         <div className="form-grid">
           <label className="form-field">
-            Full name
-            <input name="name" value={form.name} onChange={handleChange} />
-            {errors.name && <span className="error">{errors.name}</span>}
-          </label>
-
-          <label className="form-field">
-            Email
-            <input type="email" name="email" value={form.email} onChange={handleChange} />
-            {errors.email && <span className="error">{errors.email}</span>}
-          </label>
-
-          <label className="form-field">
             Phone
-            <input name="phone" value={form.phone} onChange={handleChange} placeholder="403-555-1234" />
+            <input
+              name="phone"
+              value={form.phone}
+              onChange={handleChange}
+              placeholder="403-555-1234"
+            />
             {errors.phone && <span className="error">{errors.phone}</span>}
           </label>
 
           <label className="form-field">
             Number of guests
-            <input type="number" name="guests" min="1" max="20" value={form.guests} onChange={handleChange} />
+            <input
+              type="number"
+              name="guests"
+              min="1"
+              max="20"
+              value={form.guests}
+              onChange={handleChange}
+            />
             {errors.guests && <span className="error">{errors.guests}</span>}
           </label>
 
           <label className="form-field">
             Date
-            <input type="date" name="date" min={getToday()} value={form.date} onChange={handleChange} />
+            <input
+              type="date"
+              name="date"
+              min={getToday()}
+              value={form.date}
+              onChange={handleChange}
+            />
             {errors.date && <span className="error">{errors.date}</span>}
           </label>
 
@@ -166,7 +194,9 @@ function Reservations() {
             <select name="time" value={form.time} onChange={handleChange}>
               <option value="">Select a time</option>
               {timeSlots.map((slot) => (
-                <option key={slot} value={slot}>{slot}</option>
+                <option key={slot} value={slot}>
+                  {slot}
+                </option>
               ))}
             </select>
             {errors.time && <span className="error">{errors.time}</span>}
@@ -183,7 +213,7 @@ function Reservations() {
           </label>
 
           {/* extra field only for special events */}
-          {form.type !== 'Regular' && (
+          {form.type !== "Regular" && (
             <label className="form-field full-width">
               Additional requirements
               <textarea
@@ -197,36 +227,45 @@ function Reservations() {
           )}
         </div>
 
-        <button type="submit" className="btn">Book Now</button>
+        <button type="submit" className="btn" disabled={submitting}>
+          {submitting ? "Booking..." : "Book Now"}
+        </button>
       </form>
 
       <h3 className="section-title">My Reservations</h3>
 
-      {!user ? (
-        <p className="hint">
-          <Link to="/login">Log in</Link> to see and manage your reservations.
-        </p>
-      ) : myReservations.length === 0 ? (
+      {reservations.length === 0 ? (
         <p className="hint">You have no reservations yet.</p>
       ) : (
         <div className="reservation-list">
-          {myReservations.map((r) => (
+          {reservations.map((r) => (
             <div key={r.id} className="reservation-card">
               <div>
-                <h4>{r.type === 'Regular' ? 'Table reservation' : `${r.type} event`}</h4>
-                <p>{r.date} at {r.time} · {r.guests} guests</p>
-                {r.requirements && <p className="hint">Notes: {r.requirements}</p>}
+                <h4>
+                  {r.type === "Regular"
+                    ? "Table reservation"
+                    : `${r.type} event`}
+                </h4>
+                <p>
+                  {r.date} at {r.time} · {r.guests} guests
+                </p>
+                {r.requirements && (
+                  <p className="hint">Notes: {r.requirements}</p>
+                )}
               </div>
 
               <div className="reservation-right">
-                <span className={`status-badge status-${r.status.toLowerCase()}`}>
+                <span
+                  className={`status-badge status-${r.status.toLowerCase()}`}
+                >
                   {r.status}
                 </span>
-                {r.status !== 'Cancelled' && (
+                {r.status !== "Cancelled" && (
                   <button
                     className="remove-btn"
                     onClick={() => {
-                      if (window.confirm('Cancel this reservation?')) cancelReservation(r.id);
+                      if (window.confirm("Cancel this reservation?"))
+                        cancelReservation(r.id);
                     }}
                   >
                     Cancel
