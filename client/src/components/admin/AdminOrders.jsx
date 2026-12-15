@@ -1,11 +1,15 @@
-import { useState } from 'react';
-import { useOrders, orderStatuses } from '../../context/OrderContext';
+import { useState } from "react";
+import {
+  useOrders,
+  allOrderStatuses as orderStatuses,
+} from "../../context/OrderContext";
 
 function AdminOrders() {
   const { orders, updateOrderStatus } = useOrders();
-  const [filter, setFilter] = useState('All');
+  const [filter, setFilter] = useState("All");
 
-  const shownOrders = filter === 'All' ? orders : orders.filter((o) => o.status === filter);
+  const shownOrders =
+    filter === "All" ? orders : orders.filter((o) => o.status === filter);
 
   return (
     <div>
@@ -14,7 +18,9 @@ function AdminOrders() {
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="All">All statuses</option>
           {orderStatuses.map((status) => (
-            <option key={status} value={status}>{status}</option>
+            <option key={status} value={status}>
+              {status}
+            </option>
           ))}
         </select>
       </div>
@@ -45,14 +51,16 @@ function AdminOrders() {
                     <span className="hint">{order.customer.phone}</span>
                   </td>
                   <td>
-                    {order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+                    {order.items
+                      .map((item) => `${item.quantity} × ${item.name}`)
+                      .join(", ")}
                   </td>
                   <td>${order.total.toFixed(2)}</td>
                   <td>{order.orderType}</td>
                   <td>
                     {new Date(order.createdAt).toLocaleString([], {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
+                      dateStyle: "short",
+                      timeStyle: "short",
                     })}
                   </td>
                   <td>
@@ -60,10 +68,14 @@ function AdminOrders() {
                     <select
                       className={`status-select status-${order.status.toLowerCase()}`}
                       value={order.status}
-                      onChange={(e) => updateOrderStatus(order.id, e.target.value)}
+                      onChange={(e) =>
+                        updateOrderStatus(order.id, e.target.value)
+                      }
                     >
                       {orderStatuses.map((status) => (
-                        <option key={status} value={status}>{status}</option>
+                        <option key={status} value={status}>
+                          {status}
+                        </option>
                       ))}
                     </select>
                   </td>

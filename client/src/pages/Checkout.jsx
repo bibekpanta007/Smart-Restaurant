@@ -1,8 +1,8 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { useCart } from '../context/CartContext';
-import { useOrders } from '../context/OrderContext';
-import { useAuth } from '../context/AuthContext';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useOrders } from "../context/OrderContext";
+import { useAuth } from "../context/AuthContext";
 
 const DELIVERY_FEE = 4.99;
 
@@ -12,21 +12,20 @@ function Checkout() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
 
-  // all form fields in one state object (name is filled in if logged in)
   const [form, setForm] = useState({
-    name: user ? user.name : '',
-    phone: '',
-    orderType: 'pickup',
-    address: '',
-    payment: 'card',
-    notes: '',
+    phone: "",
+    orderType: "pickup",
+    address: "",
+    payment: "card",
+    notes: "",
   });
   const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  const deliveryFee = form.orderType === 'delivery' ? DELIVERY_FEE : 0;
+  const deliveryFee = form.orderType === "delivery" ? DELIVERY_FEE : 0;
   const total = totalPrice + deliveryFee;
 
-  // one handler for every input, using the input's name
   function handleChange(e) {
     const { name, value } = e.target;
     setForm({ ...form, [name]: value });
@@ -34,44 +33,46 @@ function Checkout() {
 
   function validate() {
     const newErrors = {};
-    if (form.name.trim() === '') {
-      newErrors.name = 'Please enter your name.';
+    if (form.phone.replace(/\D/g, "").length !== 10) {
+      newErrors.phone = "Please enter a valid 10-digit phone number.";
     }
-    // keep only the digits and check there are 10
-    if (form.phone.replace(/\D/g, '').length !== 10) {
-      newErrors.phone = 'Please enter a valid 10-digit phone number.';
-    }
-    if (form.orderType === 'delivery' && form.address.trim() === '') {
-      newErrors.address = 'Please enter a delivery address.';
+    if (form.orderType === "delivery" && form.address.trim() === "") {
+      newErrors.address = "Please enter a delivery address.";
     }
     return newErrors;
   }
 
-  function handleSubmit(e) {
-    e.preventDefault(); // stop the page from reloading
+  async function handleSubmit(e) {
+    e.preventDefault();
 
     const newErrors = validate();
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
-    const order = placeOrder({
-      userId: user ? user.id : null, // link the order to the logged-in user
-      customer: {
-        name: form.name,
-        phone: form.phone,
-        address: form.orderType === 'delivery' ? form.address : '',
-      },
-      orderType: form.orderType,
-      payment: form.payment,
-      notes: form.notes,
-      items: cartItems,
-      subtotal: totalPrice,
-      deliveryFee,
-      total,
-    });
+    setSubmitting(true);
+    setSubmitError("");
 
-    clearCart();
-    navigate(`/order/${order.id}`);
+    try {
+      // only ids and quantities are sent, the server gets the prices from the database
+      const order = await placeOrder({
+        orderType: form.orderType,
+        deliveryAddress:
+          form.orderType === "delivery" ? form.address : undefined,
+        phone: form.phone,
+        paymentMethod: form.payment,
+        notes: form.notes || undefined,
+        items: cartItems.map((item) => ({
+          menuItemId: item.id,
+          quantity: item.quantity,
+        })),
+      });
+
+      clearCart();
+      navigate(`/order/${order.id}`);
+    } catch (err) {
+      setSubmitError(err.message); // e.g. "Iced Coffee is currently unavailable."
+      setSubmitting(false);
+    }
   }
 
   // admins manage the restaurant, they don't place orders
@@ -79,8 +80,26 @@ function Checkout() {
     return (
       <div className="empty-cart">
         <h2 className="page-title">Checkout</h2>
-        <p>Admin accounts can't place orders. Please log in with a customer account to order.</p>
-        <Link to="/admin" className="btn">Go to Dashboard</Link>
+        <p>
+          Admin accounts can't place orders. Please log in with a customer
+          account to order.
+        </p>
+        <Link to="/admin" className="btn">
+          Go to Dashboard
+        </Link>
+      </div>
+    );
+  }
+
+  // orders are saved to the user's account, so they must log in
+  if (!user) {
+    return (
+      <div className="empty-cart">
+        <h2 className="page-title">Checkout</h2>
+        <p>Please log in to place your order. Your cart will be kept.</p>
+        <Link to="/login" className="btn">
+          Log In
+        </Link>
       </div>
     );
   }
@@ -90,7 +109,9 @@ function Checkout() {
       <div className="empty-cart">
         <h2 className="page-title">Checkout</h2>
         <p>Your cart is empty.</p>
-        <Link to="/menu" className="btn">Browse the Menu</Link>
+        <Link to="/menu" className="btn">
+          Browse the Menu
+        </Link>
       </div>
     );
   }
@@ -101,15 +122,20 @@ function Checkout() {
 
       <div className="checkout-layout">
         <form className="checkout-form" onSubmit={handleSubmit} noValidate>
-          <label>
-            Full name
-            <input name="name" value={form.name} onChange={handleChange} />
-          </label>
-          {errors.name && <p className="error">{errors.name}</p>}
+          <p className="hint">
+            Ordering as <strong>{user.name}</strong> ({user.email})
+          </p>
+
+          {submitError && <p className="form-error">{submitError}</p>}
 
           <label>
             Phone number
-            <input name="phone" value={form.phone} onChange={handleChange} placeholder="403-555-1234" />
+            <input
+              name="phone"
+              value={form.phone}
+              onChange={handleChange}
+              placeholder="403-555-1234"
+            />
           </label>
           {errors.phone && <p className="error">{errors.phone}</p>}
 
@@ -120,7 +146,7 @@ function Checkout() {
                 type="radio"
                 name="orderType"
                 value="pickup"
-                checked={form.orderType === 'pickup'}
+                checked={form.orderType === "pickup"}
                 onChange={handleChange}
               />
               Pickup
@@ -130,7 +156,7 @@ function Checkout() {
                 type="radio"
                 name="orderType"
                 value="delivery"
-                checked={form.orderType === 'delivery'}
+                checked={form.orderType === "delivery"}
                 onChange={handleChange}
               />
               Delivery (+${DELIVERY_FEE})
@@ -138,11 +164,15 @@ function Checkout() {
           </fieldset>
 
           {/* address only shows for delivery */}
-          {form.orderType === 'delivery' && (
+          {form.orderType === "delivery" && (
             <>
               <label>
                 Delivery address
-                <input name="address" value={form.address} onChange={handleChange} />
+                <input
+                  name="address"
+                  value={form.address}
+                  onChange={handleChange}
+                />
               </label>
               {errors.address && <p className="error">{errors.address}</p>}
             </>
@@ -159,17 +189,26 @@ function Checkout() {
 
           <label>
             Special instructions (optional)
-            <textarea name="notes" rows="3" value={form.notes} onChange={handleChange} />
+            <textarea
+              name="notes"
+              rows="3"
+              value={form.notes}
+              onChange={handleChange}
+            />
           </label>
 
-          <button type="submit" className="btn">Place Order</button>
+          <button type="submit" className="btn" disabled={submitting}>
+            {submitting ? "Placing order..." : "Place Order"}
+          </button>
         </form>
 
         <div className="order-summary">
           <h3>Order Summary</h3>
           {cartItems.map((item) => (
             <div key={item.id} className="summary-row">
-              <span>{item.quantity} × {item.name}</span>
+              <span>
+                {item.quantity} × {item.name}
+              </span>
               <span>${(item.price * item.quantity).toFixed(2)}</span>
             </div>
           ))}

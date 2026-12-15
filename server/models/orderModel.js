@@ -1,4 +1,4 @@
-const pool = require('../config/db');
+const pool = require("../config/db");
 
 // DECIMAL comes back as text, so turn prices into numbers
 function formatOrder(order, items) {
@@ -10,7 +10,8 @@ function formatOrder(order, items) {
     items: items.map((item) => ({
       ...item,
       unit_price: Number(item.unit_price),
-      line_total: Math.round(Number(item.unit_price) * item.quantity * 100) / 100,
+      line_total:
+        Math.round(Number(item.unit_price) * item.quantity * 100) / 100,
     })),
   };
 }
@@ -18,8 +19,8 @@ function formatOrder(order, items) {
 async function findItemsForOrders(orderIds) {
   if (orderIds.length === 0) return [];
   const [rows] = await pool.query(
-    'SELECT * FROM order_items WHERE order_id IN (?) ORDER BY id',
-    [orderIds]
+    "SELECT * FROM order_items WHERE order_id IN (?) ORDER BY id",
+    [orderIds],
   );
   return rows;
 }
@@ -29,29 +30,45 @@ async function findAll({ userId, status } = {}) {
   const values = [];
 
   if (userId) {
-    conditions.push('user_id = ?');
+    conditions.push("o.user_id = ?");
     values.push(userId);
   }
   if (status) {
-    conditions.push('status = ?');
+    conditions.push("o.status = ?");
     values.push(status);
   }
 
-  const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const where =
+    conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+  // JOIN adds the customer's name from the users table
   const [orders] = await pool.query(
-    `SELECT * FROM orders ${where} ORDER BY created_at DESC`,
-    values
+    `SELECT o.*, u.name AS customer_name
+     FROM orders o
+     JOIN users u ON u.id = o.user_id
+     ${where}
+     ORDER BY o.created_at DESC`,
+    values,
   );
 
   // get all the items for these orders in one query
   const items = await findItemsForOrders(orders.map((order) => order.id));
   return orders.map((order) =>
-    formatOrder(order, items.filter((item) => item.order_id === order.id))
+    formatOrder(
+      order,
+      items.filter((item) => item.order_id === order.id),
+    ),
   );
 }
 
 async function findById(id) {
-  const [rows] = await pool.query('SELECT * FROM orders WHERE id = ?', [id]);
+  const [rows] = await pool.query(
+    `SELECT o.*, u.name AS customer_name
+     FROM orders o
+     JOIN users u ON u.id = o.user_id
+     WHERE o.id = ?`,
+    [id],
+  );
   if (!rows[0]) return undefined;
 
   const items = await findItemsForOrders([id]);
@@ -65,7 +82,7 @@ async function recalculateTotals(orderId, db = pool) {
      SET subtotal = (SELECT COALESCE(SUM(unit_price * quantity), 0) FROM order_items WHERE order_id = ?),
          total = subtotal + delivery_fee
      WHERE id = ?`,
-    [orderId, orderId]
+    [orderId, orderId],
   );
 }
 
@@ -88,7 +105,7 @@ async function create(order, items) {
         order.paymentMethod,
         order.notes,
         order.deliveryFee,
-      ]
+      ],
     );
     const orderId = result.insertId;
 
@@ -96,7 +113,7 @@ async function create(order, items) {
       await connection.query(
         `INSERT INTO order_items (order_id, menu_item_id, item_name, unit_price, quantity)
          VALUES (?, ?, ?, ?, ?)`,
-        [orderId, item.id, item.name, item.price, item.quantity]
+        [orderId, item.id, item.name, item.price, item.quantity],
       );
     }
 
@@ -117,7 +134,7 @@ async function addItem(orderId, menuItem, quantity) {
     `INSERT INTO order_items (order_id, menu_item_id, item_name, unit_price, quantity)
      VALUES (?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE quantity = quantity + ?`,
-    [orderId, menuItem.id, menuItem.name, menuItem.price, quantity, quantity]
+    [orderId, menuItem.id, menuItem.name, menuItem.price, quantity, quantity],
   );
   await recalculateTotals(orderId);
   return findById(orderId);
@@ -125,8 +142,8 @@ async function addItem(orderId, menuItem, quantity) {
 
 async function updateItemQuantity(orderId, menuItemId, quantity) {
   const [result] = await pool.query(
-    'UPDATE order_items SET quantity = ? WHERE order_id = ? AND menu_item_id = ?',
-    [quantity, orderId, menuItemId]
+    "UPDATE order_items SET quantity = ? WHERE order_id = ? AND menu_item_id = ?",
+    [quantity, orderId, menuItemId],
   );
   if (result.affectedRows === 0) return undefined;
 
@@ -136,8 +153,8 @@ async function updateItemQuantity(orderId, menuItemId, quantity) {
 
 async function removeItem(orderId, menuItemId) {
   const [result] = await pool.query(
-    'DELETE FROM order_items WHERE order_id = ? AND menu_item_id = ?',
-    [orderId, menuItemId]
+    "DELETE FROM order_items WHERE order_id = ? AND menu_item_id = ?",
+    [orderId, menuItemId],
   );
   if (result.affectedRows === 0) return undefined;
 
@@ -146,7 +163,7 @@ async function removeItem(orderId, menuItemId) {
 }
 
 async function updateStatus(id, status) {
-  await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
+  await pool.query("UPDATE orders SET status = ? WHERE id = ?", [status, id]);
   return findById(id);
 }
 
