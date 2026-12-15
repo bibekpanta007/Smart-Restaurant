@@ -1151,7 +1151,7 @@ body {
 }
 
 body {
-  font-family: 'Inter', Arial, sans-serif;
+  font-family: "Inter", Arial, sans-serif;
   background-color: var(--cream);
   color: var(--text);
   line-height: 1.5;
@@ -1161,7 +1161,7 @@ h1,
 h2,
 h3,
 h4 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: "Playfair Display", Georgia, serif;
   line-height: 1.25;
 }
 
@@ -1176,9 +1176,9 @@ button {
   font-family: inherit;
 }
 
-input[type='radio'],
-input[type='checkbox'],
-input[type='range'] {
+input[type="radio"],
+input[type="checkbox"],
+input[type="range"] {
   accent-color: var(--primary);
 }
 
@@ -1201,7 +1201,7 @@ input[type='range'] {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: "Playfair Display", Georgia, serif;
   font-size: 24px;
   font-weight: 700;
   color: white;
@@ -1222,7 +1222,9 @@ input[type='range'] {
   font-weight: 500;
   padding: 8px 14px;
   border-radius: 20px;
-  transition: background-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 
 .navbar a:hover {
@@ -1254,7 +1256,9 @@ input[type='range'] {
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .logout-btn:hover {
@@ -1313,7 +1317,9 @@ input[type='range'] {
   text-decoration: none;
   text-align: center;
   cursor: pointer;
-  transition: background-color 0.2s, transform 0.2s;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
 }
 
 .btn:hover {
@@ -1383,7 +1389,7 @@ input[type='range'] {
 .form-field input,
 .form-field select,
 .form-field textarea,
-.checkout-form input:not([type='radio']),
+.checkout-form input:not([type="radio"]),
 .checkout-form select,
 .checkout-form textarea {
   padding: 11px 14px;
@@ -1393,7 +1399,9 @@ input[type='range'] {
   color: var(--text);
   font-size: 15px;
   font-weight: 400;
-  transition: border-color 0.2s, background-color 0.2s;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
 }
 
 .form-field input:focus,
@@ -1425,10 +1433,18 @@ input[type='range'] {
   border-radius: 24px;
   color: white;
   background:
-    radial-gradient(circle at 15% 20%, rgba(224, 168, 79, 0.35), transparent 40%),
-    radial-gradient(circle at 85% 80%, rgba(192, 71, 43, 0.55), transparent 45%),
+    radial-gradient(
+      circle at 15% 20%,
+      rgba(224, 168, 79, 0.35),
+      transparent 40%
+    ),
+    radial-gradient(
+      circle at 85% 80%,
+      rgba(192, 71, 43, 0.55),
+      transparent 45%
+    ),
     linear-gradient(135deg, rgba(43, 31, 26, 0.88), rgba(31, 26, 23, 0.75)),
-    url('/images/hero.jpg') center / cover,
+    url("/images/hero.jpg") center / cover,
     var(--dark);
   box-shadow: var(--shadow);
 }
@@ -1532,7 +1548,9 @@ input[type='range'] {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   text-align: center;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .feature-card:hover {
@@ -1643,7 +1661,9 @@ input[type='range'] {
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .menu-card:hover {
@@ -1666,10 +1686,18 @@ input[type='range'] {
   font-size: 60px;
 }
 
-.banner-starters { background: linear-gradient(135deg, #f6e3c5, #eec99a); }
-.banner-mains { background: linear-gradient(135deg, #f3cbb8, #e59c80); }
-.banner-desserts { background: linear-gradient(135deg, #f1d3e0, #dca5c0); }
-.banner-beverages { background: linear-gradient(135deg, #cfe6ee, #9ccbdc); }
+.banner-starters {
+  background: linear-gradient(135deg, #f6e3c5, #eec99a);
+}
+.banner-mains {
+  background: linear-gradient(135deg, #f3cbb8, #e59c80);
+}
+.banner-desserts {
+  background: linear-gradient(135deg, #f1d3e0, #dca5c0);
+}
+.banner-beverages {
+  background: linear-gradient(135deg, #cfe6ee, #9ccbdc);
+}
 
 .card-body {
   display: flex;
@@ -2114,7 +2142,7 @@ input[type='range'] {
   border-radius: 50%;
   background: linear-gradient(135deg, var(--primary), var(--gold));
   color: white;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: "Playfair Display", Georgia, serif;
   font-size: 30px;
   font-weight: 700;
   display: flex;
@@ -2305,7 +2333,9 @@ input[type='range'] {
   font-weight: 500;
   color: var(--muted);
   cursor: pointer;
-  transition: background-color 0.2s, color 0.2s;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
 }
 
 .tab:hover {
@@ -2523,7 +2553,7 @@ input[type='range'] {
 .footer strong {
   display: block;
   color: white;
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: "Playfair Display", Georgia, serif;
   font-size: 22px;
   margin-bottom: 6px;
 }
@@ -2660,7 +2690,9 @@ input[type='range'] {
   font-size: 20px;
   color: #ccc;
   cursor: pointer;
-  transition: color 0.2s, transform 0.2s;
+  transition:
+    color 0.2s,
+    transform 0.2s;
 }
 
 .star-btn:hover {
@@ -2685,4 +2717,16 @@ input[type='range'] {
 
 .special-row {
   background-color: #fff8ec;
+}
+
+/* clickable feature cards */
+a.feature-card,
+button.feature-card {
+  display: block;
+  width: 100%;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
 }

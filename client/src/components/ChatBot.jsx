@@ -22,6 +22,15 @@ function ChatBot() {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
+  // the AI Assistant card on the Home page can open the chat
+  useEffect(() => {
+    function handleOpen() {
+      setIsOpen(true);
+    }
+    window.addEventListener("open-chat", handleOpen);
+    return () => window.removeEventListener("open-chat", handleOpen);
+  }, []);
+
   async function sendMessage(text) {
     if (text.trim() === "" || isTyping) return;
 

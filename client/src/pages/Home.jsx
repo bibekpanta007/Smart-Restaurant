@@ -1,14 +1,33 @@
-import { Link } from 'react-router-dom';
-import { LuShoppingBag, LuCalendarDays, LuSparkles } from 'react-icons/lu';
-import { useMenu } from '../context/MenuContext';
-import { restaurant } from '../data/restaurantInfo';
+import { Link } from "react-router-dom";
+import { LuShoppingBag, LuCalendarDays, LuSparkles } from "react-icons/lu";
+import { useMenu } from "../context/MenuContext";
+import { restaurant } from "../data/restaurantInfo";
 
 // small feature boxes under the special
 const features = [
-  { icon: <LuShoppingBag />, title: 'Order Online', text: 'Choose your favourite dishes for pickup or delivery.' },
-  { icon: <LuCalendarDays />, title: 'Book a Table', text: 'Reserve a table or plan a birthday or corporate event.' },
-  { icon: <LuSparkles />, title: 'AI Assistant', text: 'Ask about specials, dietary options or get recommendations.' },
+  {
+    icon: <LuShoppingBag />,
+    title: "Order Online",
+    text: "Choose your favourite dishes for pickup or delivery.",
+    path: "/menu",
+  },
+  {
+    icon: <LuCalendarDays />,
+    title: "Book a Table",
+    text: "Reserve a table or plan a birthday or corporate event.",
+    path: "/reservations",
+  },
+  {
+    icon: <LuSparkles />,
+    title: "AI Assistant",
+    text: "Ask about specials, dietary options or get recommendations.",
+  },
 ];
+
+// tells the ChatBot component to open its window
+function openChat() {
+  window.dispatchEvent(new Event("open-chat"));
+}
 
 function Home() {
   // today's special, chosen by the admin
@@ -28,8 +47,12 @@ function Home() {
           for your next celebration.
         </p>
         <div className="hero-buttons">
-          <Link to="/menu" className="btn">View Menu</Link>
-          <Link to="/reservations" className="btn btn-outline">Book a Table</Link>
+          <Link to="/menu" className="btn">
+            View Menu
+          </Link>
+          <Link to="/reservations" className="btn btn-outline">
+            Book a Table
+          </Link>
         </div>
       </section>
 
@@ -40,7 +63,7 @@ function Home() {
             <img
               src={special.image}
               alt={special.name}
-              onError={(e) => (e.target.style.display = 'none')} // hide if the photo is missing
+              onError={(e) => (e.target.style.display = "none")}
             />
           )}
           <div className="special-text">
@@ -48,19 +71,42 @@ function Home() {
             <h3>{special.name}</h3>
             <p>{special.description}</p>
             <p className="special-price">${special.price.toFixed(2)}</p>
-            <Link to="/menu" className="btn">Order Now</Link>
+            <Link to="/menu" className="btn">
+              Order Now
+            </Link>
           </div>
         </section>
       )}
 
       <section className="features">
-        {features.map((feature) => (
-          <div key={feature.title} className="feature-card">
-            <div className="feature-icon">{feature.icon}</div>
-            <h3>{feature.title}</h3>
-            <p>{feature.text}</p>
-          </div>
-        ))}
+        {features.map((feature) => {
+          const content = (
+            <>
+              <div className="feature-icon">{feature.icon}</div>
+              <h3>{feature.title}</h3>
+              <p>{feature.text}</p>
+            </>
+          );
+
+          // cards with a path go to that page, the AI card opens the chat
+          return feature.path ? (
+            <Link
+              key={feature.title}
+              to={feature.path}
+              className="feature-card"
+            >
+              {content}
+            </Link>
+          ) : (
+            <button
+              key={feature.title}
+              className="feature-card"
+              onClick={openChat}
+            >
+              {content}
+            </button>
+          );
+        })}
       </section>
     </>
   );
