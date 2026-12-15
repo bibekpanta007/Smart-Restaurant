@@ -20,9 +20,11 @@ export function MenuProvider({ children }) {
     }
   }
 
-  // load the menu once when the app starts
+  // load the menu when the app starts, then check for changes every 10 seconds
   useEffect(() => {
     loadMenu();
+    const timer = setInterval(loadMenu, 10000);
+    return () => clearInterval(timer);
   }, []);
 
   // today's special is the item marked is_special in the database
