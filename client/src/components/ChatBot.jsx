@@ -1,106 +1,53 @@
-import { useState, useRef, useEffect } from 'react';
-import { LuMessageCircle, LuX, LuSparkles } from 'react-icons/lu';
-import { aiResponses, fallbackAnswer, suggestedQuestions } from '../data/aiResponses';
-import { useAuth } from '../context/AuthContext';
-import { useOrders } from '../context/OrderContext';
-import { useMenu } from '../context/MenuContext';
-import { restaurant } from '../data/restaurantInfo';
-
-// turns ['A', 'B', 'C'] into "A, B and C"
-function joinNames(names) {
-  if (names.length === 1) return names[0];
-  return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
-}
-
-// finds the item ordered the most across all orders
-function getMostPopularItem(orders) {
-  const counts = {};
-  orders.forEach((order) => {
-    order.items.forEach((item) => {
-      counts[item.name] = (counts[item.name] || 0) + item.quantity;
-    });
-  });
-
-  let best = null;
-  for (const name in counts) {
-    if (best === null || counts[name] > counts[best]) best = name;
-  }
-  return best;
-}
-
-function getAnswer(question, user, orders, special) {
-  const text = question.toLowerCase();
-
-  // today's special, chosen by the admin
-  if (text.includes('special') || text.includes('today')) {
-    if (special && special.available) {
-      return `Today's special is ${special.name} for $${special.price.toFixed(2)}.`;
-    }
-    return "We don't have a special today, but feel free to ask me for a recommendation!";
-  }
-
-  // personalized: last order from the user's real order history
-  if (text.includes('last time') || text.includes('last order') || text.includes('previous order')) {
-    if (!user) return 'Please log in so I can check your order history.';
-
-    const myOrders = orders.filter((o) => o.userId === user.id);
-    if (myOrders.length === 0) return "You haven't ordered anything yet. Would you like a recommendation?";
-
-    const lastOrder = myOrders[0]; // orders are stored newest first
-    const names = lastOrder.items.map((item) => item.name);
-    return `Your previous order was ${joinNames(names)}.`;
-  }
-
-  // recommendation based on the most popular item
-  if (text.includes('recommend') || text.includes('suggest')) {
-    const popular = getMostPopularItem(orders);
-    if (popular) return `Based on popular orders, we recommend our ${popular}.`;
-  }
-
-  // otherwise use the dataset
-  const match = aiResponses.find((response) =>
-    response.keywords.some((keyword) => text.includes(keyword))
-  );
-  return match ? match.answer : fallbackAnswer;
-}
+import { useState, useRef, useEffect } from "react";
+import { LuMessageCircle, LuX, LuSparkles } from "react-icons/lu";
+import { suggestedQuestions } from "../data/aiResponses";
+import { restaurant } from "../data/restaurantInfo";
+import { apiRequest } from "../api";
 
 function ChatBot() {
-  const { user } = useAuth();
-  const { orders } = useOrders();
-  const { special } = useMenu();
-
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
-      from: 'bot',
+      from: "bot",
       text: `Hi! Welcome to ${restaurant.name}. I'm your AI assistant. How can I help you today?`,
     },
   ]);
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
 
   // used to scroll to the newest message
   const bottomRef = useRef(null);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
-  function sendMessage(text) {
-    if (text.trim() === '') return;
+  async function sendMessage(text) {
+    if (text.trim() === "" || isTyping) return;
 
-    setMessages((prev) => [...prev, { from: 'user', text }]);
-    setInput('');
+    setMessages((prev) => [...prev, { from: "user", text }]);
+    setInput("");
     setIsTyping(true);
 
-    // short delay so it feels like the AI is "thinking"
-    setTimeout(() => {
+    try {
+      // the backend answers from the database
+      // (the login token is sent automatically by apiRequest)
+      const data = await apiRequest("/chat", {
+        method: "POST",
+        body: { message: text },
+      });
+      setMessages((prev) => [...prev, { from: "bot", text: data.reply }]);
+    } catch {
       setMessages((prev) => [
         ...prev,
-        { from: 'bot', text: getAnswer(text, user, orders, special) },
+        {
+          from: "bot",
+          text: "Sorry, I can't reach the server right now. Please try again later.",
+        },
       ]);
+    } finally {
       setIsTyping(false);
-    }, 700);
+    }
   }
 
   function handleSubmit(e) {
@@ -116,7 +63,11 @@ function ChatBot() {
             <span className="chat-title">
               <LuSparkles /> {restaurant.name} Assistant
             </span>
-            <button className="close-btn" onClick={() => setIsOpen(false)} aria-label="Close chat">
+            <button
+              className="close-btn"
+              onClick={() => setIsOpen(false)}
+              aria-label="Close chat"
+            >
               <LuX />
             </button>
           </div>
@@ -127,7 +78,9 @@ function ChatBot() {
                 {msg.text}
               </div>
             ))}
-            {isTyping && <div className="chat-bubble bot typing">Typing...</div>}
+            {isTyping && (
+              <div className="chat-bubble bot typing">Typing...</div>
+            )}
             <div ref={bottomRef} />
           </div>
 
@@ -135,7 +88,9 @@ function ChatBot() {
           {messages.length === 1 && (
             <div className="chat-suggestions">
               {suggestedQuestions.map((q) => (
-                <button key={q} onClick={() => sendMessage(q)}>{q}</button>
+                <button key={q} onClick={() => sendMessage(q)}>
+                  {q}
+                </button>
               ))}
             </div>
           )}
@@ -146,7 +101,9 @@ function ChatBot() {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask me anything..."
             />
-            <button type="submit" className="btn">Send</button>
+            <button type="submit" className="btn" disabled={isTyping}>
+              Send
+            </button>
           </form>
         </div>
       )}
@@ -155,7 +112,7 @@ function ChatBot() {
       <button
         className="chat-toggle"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? 'Close chat' : 'Open chat'}
+        aria-label={isOpen ? "Close chat" : "Open chat"}
       >
         {isOpen ? <LuX /> : <LuMessageCircle />}
       </button>
