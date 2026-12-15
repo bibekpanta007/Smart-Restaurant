@@ -1,69 +1,83 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import { getMenuItems } from '../data/menuData';
+import { createContext, useContext, useState, useEffect } from "react";
+import { apiRequest } from "../api";
 
 const MenuContext = createContext();
 
-// Chicken Alfredo is the special by default (matches the AI dataset)
-const DEFAULT_SPECIAL_ID = 5;
-
 export function MenuProvider({ children }) {
-  // start with the saved menu, or the default items from menuData.js
-  const [menuItems, setMenuItems] = useState(() => {
-    const saved = localStorage.getItem('menuItems');
-    return saved ? JSON.parse(saved) : getMenuItems();
-  });
+  const [menuItems, setMenuItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // id of the item the admin picked as today's special
-  const [specialId, setSpecialId] = useState(() => {
-    const saved = localStorage.getItem('specialId');
-    return saved ? Number(saved) : DEFAULT_SPECIAL_ID;
-  });
-
-  useEffect(() => {
-    localStorage.setItem('menuItems', JSON.stringify(menuItems));
-  }, [menuItems]);
-
-  useEffect(() => {
-    localStorage.setItem('specialId', String(specialId));
-  }, [specialId]);
-
-  // the full special item (null if it was deleted)
-  const special = menuItems.find((item) => item.id === specialId) || null;
-
-  function addMenuItem(item) {
-    setMenuItems((prev) => [...prev, { ...item, id: Date.now() }]);
+  async function loadMenu() {
+    try {
+      const data = await apiRequest("/menu");
+      setMenuItems(data.items);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   }
 
-  function updateMenuItem(id, updatedItem) {
-    setMenuItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, ...updatedItem } : item))
+  // load the menu once when the app starts
+  useEffect(() => {
+    loadMenu();
+  }, []);
+
+  // today's special is the item marked is_special in the database
+  const special = menuItems.find((item) => item.is_special) || null;
+  const specialId = special ? special.id : null;
+
+  // runs an admin change, then reloads the menu so every page is up to date
+  async function saveChange(request) {
+    try {
+      await request();
+      await loadMenu();
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  function addMenuItem(item) {
+    return saveChange(() =>
+      apiRequest("/menu", { method: "POST", body: item }),
+    );
+  }
+
+  function updateMenuItem(id, item) {
+    return saveChange(() =>
+      apiRequest(`/menu/${id}`, { method: "PUT", body: item }),
     );
   }
 
   function deleteMenuItem(id) {
-    setMenuItems((prev) => prev.filter((item) => item.id !== id));
+    return saveChange(() => apiRequest(`/menu/${id}`, { method: "DELETE" }));
   }
 
   function toggleAvailability(id) {
-    setMenuItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, available: !item.available } : item))
+    const item = menuItems.find((i) => i.id === id);
+    return saveChange(() =>
+      apiRequest(`/menu/${id}`, {
+        method: "PUT",
+        body: { available: !item.available },
+      }),
     );
   }
 
   function setSpecial(id) {
-    setSpecialId(id);
-  }
-
-  // go back to the default menu and special
-  function resetMenu() {
-    setMenuItems(getMenuItems());
-    setSpecialId(DEFAULT_SPECIAL_ID);
+    return saveChange(() =>
+      apiRequest(`/menu/${id}/special`, { method: "PATCH" }),
+    );
   }
 
   return (
     <MenuContext.Provider
       value={{
         menuItems,
+        loading,
+        error,
+        loadMenu,
         special,
         specialId,
         setSpecial,
@@ -71,7 +85,6 @@ export function MenuProvider({ children }) {
         updateMenuItem,
         deleteMenuItem,
         toggleAvailability,
-        resetMenu,
       }}
     >
       {children}

@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { LuStar } from 'react-icons/lu';
-import { useMenu } from '../../context/MenuContext';
-import MenuItemForm from './MenuItemForm';
+import { useState } from "react";
+import { LuStar } from "react-icons/lu";
+import { useMenu } from "../../context/MenuContext";
+import MenuItemForm from "./MenuItemForm";
 
 function AdminMenu() {
   const {
@@ -12,7 +12,7 @@ function AdminMenu() {
     updateMenuItem,
     deleteMenuItem,
     toggleAvailability,
-    resetMenu,
+    loadMenu,
   } = useMenu();
 
   const [showForm, setShowForm] = useState(false);
@@ -28,11 +28,11 @@ function AdminMenu() {
     setShowForm(true);
   }
 
-  function handleSave(itemData) {
+  async function handleSave(itemData) {
     if (editingItem) {
-      updateMenuItem(editingItem.id, itemData);
+      await updateMenuItem(editingItem.id, itemData);
     } else {
-      addMenuItem(itemData);
+      await addMenuItem(itemData);
     }
     setShowForm(false);
     setEditingItem(null);
@@ -49,10 +49,8 @@ function AdminMenu() {
     }
   }
 
-  function handleReset() {
-    if (window.confirm('Reset the menu to the default items?')) {
-      resetMenu();
-    }
+  function handleRefresh() {
+    loadMenu();
   }
 
   return (
@@ -60,17 +58,23 @@ function AdminMenu() {
       <div className="admin-toolbar">
         <h3>Menu Items ({menuItems.length})</h3>
         <div className="cart-actions">
-          <button className="btn btn-outline" onClick={handleReset}>Reset Menu</button>
-          <button className="btn" onClick={handleAdd}>+ Add Item</button>
+          <button className="btn btn-outline" onClick={handleRefresh}>
+            Refresh
+          </button>
+          <button className="btn" onClick={handleAdd}>
+            + Add Item
+          </button>
         </div>
       </div>
 
-      <p className="hint admin-hint">Click the star to choose today's special.</p>
+      <p className="hint admin-hint">
+        Click the star to choose today's special.
+      </p>
 
       {/* key makes the form reset when we switch to a different item */}
       {showForm && (
         <MenuItemForm
-          key={editingItem ? editingItem.id : 'new'}
+          key={editingItem ? editingItem.id : "new"}
           initialItem={editingItem}
           onSave={handleSave}
           onCancel={handleCancel}
@@ -95,14 +99,16 @@ function AdminMenu() {
               const isSpecial = item.id === specialId;
 
               return (
-                <tr key={item.id} className={isSpecial ? 'special-row' : ''}>
+                <tr key={item.id} className={isSpecial ? "special-row" : ""}>
                   <td>
                     {/* unavailable items can't be the special */}
                     <button
-                      className={isSpecial ? 'star-btn active' : 'star-btn'}
+                      className={isSpecial ? "star-btn active" : "star-btn"}
                       onClick={() => setSpecial(item.id)}
                       disabled={!item.available}
-                      title={isSpecial ? "Today's special" : 'Make this the special'}
+                      title={
+                        isSpecial ? "Today's special" : "Make this the special"
+                      }
                     >
                       <LuStar />
                     </button>
@@ -110,18 +116,30 @@ function AdminMenu() {
                   <td>{item.name}</td>
                   <td>{item.category}</td>
                   <td>${item.price.toFixed(2)}</td>
-                  <td>{item.dietary.length > 0 ? item.dietary.join(', ') : '—'}</td>
+                  <td>
+                    {item.dietary.length > 0 ? item.dietary.join(", ") : "—"}
+                  </td>
                   <td>
                     <button
-                      className={item.available ? 'toggle on' : 'toggle'}
+                      className={item.available ? "toggle on" : "toggle"}
                       onClick={() => toggleAvailability(item.id)}
                     >
-                      {item.available ? 'Yes' : 'No'}
+                      {item.available ? "Yes" : "No"}
                     </button>
                   </td>
                   <td className="actions">
-                    <button className="link-btn" onClick={() => handleEdit(item)}>Edit</button>
-                    <button className="remove-btn" onClick={() => handleDelete(item)}>Delete</button>
+                    <button
+                      className="link-btn"
+                      onClick={() => handleEdit(item)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className="remove-btn"
+                      onClick={() => handleDelete(item)}
+                    >
+                      Delete
+                    </button>
                   </td>
                 </tr>
               );
