@@ -1,13 +1,24 @@
-import { useState } from 'react';
-import { useReservations } from '../../context/ReservationContext';
+import { useState, useEffect } from "react";
+import { useReservations } from "../../context/ReservationContext";
 
-const statuses = ['Pending', 'Approved', 'Cancelled'];
+const statuses = ["Pending", "Approved", "Cancelled"];
 
 function AdminReservations() {
-  const { reservations, updateReservationStatus } = useReservations();
-  const [filter, setFilter] = useState('All');
+  const { reservations, loadReservations, updateReservationStatus } =
+    useReservations();
+  const [filter, setFilter] = useState("All");
 
-  const shown = filter === 'All' ? reservations : reservations.filter((r) => r.status === filter);
+  // real-time monitoring: check for new bookings every 10 seconds
+  useEffect(() => {
+    loadReservations();
+    const timer = setInterval(loadReservations, 10000);
+    return () => clearInterval(timer); // stop when the admin leaves this tab
+  }, []);
+
+  const shown =
+    filter === "All"
+      ? reservations
+      : reservations.filter((r) => r.status === filter);
 
   return (
     <div>
@@ -16,10 +27,16 @@ function AdminReservations() {
         <select value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="All">All statuses</option>
           {statuses.map((status) => (
-            <option key={status} value={status}>{status}</option>
+            <option key={status} value={status}>
+              {status}
+            </option>
           ))}
         </select>
       </div>
+
+      <p className="hint admin-hint">
+        Live: new bookings appear automatically every 10 seconds.
+      </p>
 
       {shown.length === 0 ? (
         <p className="hint">No reservations to show.</p>
@@ -45,21 +62,37 @@ function AdminReservations() {
                     <br />
                     <span className="hint">{r.email}</span>
                   </td>
-                  <td>{r.date} at {r.time}</td>
+                  <td>
+                    {r.date} at {r.time}
+                  </td>
                   <td>{r.guests}</td>
                   <td>{r.type}</td>
-                  <td>{r.requirements || '—'}</td>
+                  <td>{r.requirements || "—"}</td>
                   <td>
-                    <span className={`status-badge status-${r.status.toLowerCase()}`}>{r.status}</span>
+                    <span
+                      className={`status-badge status-${r.status.toLowerCase()}`}
+                    >
+                      {r.status}
+                    </span>
                   </td>
                   <td className="actions">
-                    {r.status === 'Pending' && (
-                      <button className="link-btn" onClick={() => updateReservationStatus(r.id, 'Approved')}>
+                    {r.status === "Pending" && (
+                      <button
+                        className="link-btn"
+                        onClick={() =>
+                          updateReservationStatus(r.id, "Approved")
+                        }
+                      >
                         Approve
                       </button>
                     )}
-                    {r.status !== 'Cancelled' && (
-                      <button className="remove-btn" onClick={() => updateReservationStatus(r.id, 'Cancelled')}>
+                    {r.status !== "Cancelled" && (
+                      <button
+                        className="remove-btn"
+                        onClick={() =>
+                          updateReservationStatus(r.id, "Cancelled")
+                        }
+                      >
                         Cancel
                       </button>
                     )}

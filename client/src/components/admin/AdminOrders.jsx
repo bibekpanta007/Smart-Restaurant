@@ -1,12 +1,19 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   useOrders,
   allOrderStatuses as orderStatuses,
 } from "../../context/OrderContext";
 
 function AdminOrders() {
-  const { orders, updateOrderStatus } = useOrders();
+  const { orders, loadOrders, updateOrderStatus } = useOrders();
   const [filter, setFilter] = useState("All");
+
+  // real-time monitoring: check for new orders every 10 seconds
+  useEffect(() => {
+    loadOrders();
+    const timer = setInterval(loadOrders, 10000);
+    return () => clearInterval(timer); // stop when the admin leaves this tab
+  }, []);
 
   const shownOrders =
     filter === "All" ? orders : orders.filter((o) => o.status === filter);
@@ -24,6 +31,10 @@ function AdminOrders() {
           ))}
         </select>
       </div>
+
+      <p className="hint admin-hint">
+        Live: new orders appear automatically every 10 seconds.
+      </p>
 
       {shownOrders.length === 0 ? (
         <p className="hint">No orders to show.</p>
@@ -44,7 +55,7 @@ function AdminOrders() {
             <tbody>
               {shownOrders.map((order) => (
                 <tr key={order.id}>
-                  <td>#{String(order.id).slice(-6)}</td>
+                  <td>#{order.id}</td>
                   <td>
                     {order.customer.name}
                     <br />
@@ -64,7 +75,7 @@ function AdminOrders() {
                     })}
                   </td>
                   <td>
-                    {/* changing this updates the order everywhere (profile, confirmation page) */}
+                    {/* changing this updates the order in the database */}
                     <select
                       className={`status-select status-${order.status.toLowerCase()}`}
                       value={order.status}
