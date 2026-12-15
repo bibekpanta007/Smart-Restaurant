@@ -10,6 +10,9 @@ export function AuthProvider({ children }) {
     return saved && getToken() ? JSON.parse(saved) : null;
   });
 
+  // list of all users, only loaded for admins
+  const [users, setUsers] = useState([]);
+
   useEffect(() => {
     if (user) {
       localStorage.setItem("currentUser", JSON.stringify(user));
@@ -30,6 +33,18 @@ export function AuthProvider({ children }) {
         setUser(null);
       });
   }, []);
+
+  // admins get the list of users from the API (customers can't, the API returns 403)
+  useEffect(() => {
+    if (user?.role !== "admin") {
+      setUsers([]);
+      return;
+    }
+
+    apiRequest("/users")
+      .then((data) => setUsers(data.users))
+      .catch(() => setUsers([]));
+  }, [user?.id, user?.role]);
 
   async function login(email, password) {
     try {
@@ -68,7 +83,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, users: [], isAdmin, login, register, logout }}
+      value={{ user, users, isAdmin, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>
