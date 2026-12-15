@@ -1,21 +1,28 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import { useOrders } from '../context/OrderContext';
-import { useReservations } from '../context/ReservationContext';
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import { useOrders } from "../context/OrderContext";
+import { useReservations } from "../context/ReservationContext";
 
 function Profile() {
   const { user, logout } = useAuth();
-  const { orders } = useOrders();
-  const { reservations } = useReservations();
+  const { orders, loadOrders } = useOrders();
+  const { reservations, loadReservations } = useReservations();
   const navigate = useNavigate();
 
-  // only this user's orders and reservations
+  // get the latest orders and reservations every time the profile opens
+  useEffect(() => {
+    loadOrders();
+    loadReservations();
+  }, []);
+
+  // the API only returns this user's own data, this filter is just extra safety
   const myOrders = orders.filter((o) => o.userId === user.id);
   const myReservations = reservations.filter((r) => r.userId === user.id);
 
   function handleLogout() {
     logout();
-    navigate('/');
+    navigate("/");
   }
 
   return (
@@ -46,18 +53,24 @@ function Profile() {
               <div key={order.id} className="reservation-card">
                 <div>
                   <h4>
-                    Order #{String(order.id).slice(-6)} · ${order.total.toFixed(2)}
+                    Order #{order.id} · ${order.total.toFixed(2)}
                   </h4>
                   <p>
-                    {new Date(order.createdAt).toLocaleDateString()} ·{' '}
-                    {order.items.map((item) => `${item.quantity} × ${item.name}`).join(', ')}
+                    {new Date(order.createdAt).toLocaleDateString()} ·{" "}
+                    {order.items
+                      .map((item) => `${item.quantity} × ${item.name}`)
+                      .join(", ")}
                   </p>
                 </div>
                 <div className="reservation-right">
-                  <span className={`status-badge status-${order.status.toLowerCase()}`}>
+                  <span
+                    className={`status-badge status-${order.status.toLowerCase()}`}
+                  >
                     {order.status}
                   </span>
-                  <Link to={`/order/${order.id}`} className="remove-btn">View</Link>
+                  <Link to={`/order/${order.id}`} className="remove-btn">
+                    View
+                  </Link>
                 </div>
               </div>
             ))}
@@ -76,10 +89,21 @@ function Profile() {
             {myReservations.map((r) => (
               <div key={r.id} className="reservation-card">
                 <div>
-                  <h4>{r.type === 'Regular' ? 'Table reservation' : `${r.type} event`}</h4>
-                  <p>{r.date} at {r.time} · {r.guests} guests</p>
+                  <h4>
+                    {r.type === "Regular"
+                      ? "Table reservation"
+                      : `${r.type} event`}
+                  </h4>
+                  <p>
+                    {r.date} at {r.time} · {r.guests} guests
+                  </p>
+                  {r.requirements && (
+                    <p className="hint">Notes: {r.requirements}</p>
+                  )}
                 </div>
-                <span className={`status-badge status-${r.status.toLowerCase()}`}>
+                <span
+                  className={`status-badge status-${r.status.toLowerCase()}`}
+                >
                   {r.status}
                 </span>
               </div>
